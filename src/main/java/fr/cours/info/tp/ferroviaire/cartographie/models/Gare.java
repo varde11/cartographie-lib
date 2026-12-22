@@ -3,9 +3,26 @@ package fr.cours.info.tp.ferroviaire.cartographie.models;
 /**
  * Gare du réseau ferroviaire, identifiée par son nom et dotée d'un ou plusieurs quais.
  */
-public class Gare {
+public class Gare extends Extremite {
     private String nom;
     private int nombreQuais;
+
+    /**
+     * Crée une gare vide, à compléter avec les setters.
+     */
+    public Gare() {
+    }
+
+    /**
+     * Crée une gare.
+     *
+     * @param nom le nom de la gare
+     * @param nombreQuais le nombre de quais
+     */
+    public Gare(String nom, int nombreQuais) {
+        this.nom = nom;
+        this.nombreQuais = nombreQuais;
+    }
 
     /**
      * Donne le nom de la gare.
