@@ -3,12 +3,19 @@ package fr.cours.info.tp.ferroviaire.cartographie.services;
 import fr.cours.info.tp.ferroviaire.cartographie.exceptions.CartographieException;
 import fr.cours.info.tp.ferroviaire.cartographie.models.Aiguillage;
 import fr.cours.info.tp.ferroviaire.cartographie.models.CheminDeFer;
+import fr.cours.info.tp.ferroviaire.cartographie.models.Extremite;
 import fr.cours.info.tp.ferroviaire.cartographie.models.Gare;
+import fr.cours.info.tp.ferroviaire.cartographie.models.Itineraire;
 import fr.cours.info.tp.ferroviaire.cartographie.models.Jonction;
 import fr.cours.info.tp.ferroviaire.cartographie.models.Reseau;
 import fr.cours.info.tp.ferroviaire.cartographie.models.Voie;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.PriorityQueue;
+import java.util.Set;
 
 /**
  * Implémentation en mémoire de {@link CartographieService}.
@@ -149,6 +156,61 @@ public class CartographieServiceImpl implements CartographieService {
         return jonction;
     }
 
+    @Override
+    public double calculerDistance(List<CheminDeFer> chemins) {
+        List<Extremite> positions = null;
+        double distance = 0;
+        for (CheminDeFer chemin : chemins) {
+            positions = positions == null ? chemin.getExtremites() : avancer(positions, chemin);
+            distance += chemin.getDistanceKm();
+        }
+        return distance;
+    }
+
+    @Override
+    public Optional<Itineraire> rechercherItineraire(String depart, String arrivee) {
+        Gare gareDepart = trouverGare(depart);
+        Gare gareArrivee = trouverGare(arrivee);
+        verifier(gareDepart != gareArrivee, "Les gares de départ et d'arrivée sont identiques");
+
+        // Algorithme de Dijkstra : on explore toujours le parcours le plus court connu.
+        PriorityQueue<Parcours> aExplorer = new PriorityQueue<>(Comparator.comparingDouble(Parcours::distanceKm));
+        Set<Extremite> visitees = new HashSet<>();
+        aExplorer.add(new Parcours(gareDepart, List.of(), 0));
+        while (!aExplorer.isEmpty()) {
+            Parcours parcours = aExplorer.poll();
+            if (parcours.position() == gareArrivee) {
+                return Optional.of(
+                        new Itineraire(gareDepart, gareArrivee, parcours.chemins(), parcours.distanceKm()));
+            }
+            if (visitees.add(parcours.position())) {
+                aExplorer.addAll(prolonger(parcours));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private List<Parcours> prolonger(Parcours parcours) {
+        List<Parcours> suivants = new ArrayList<>();
+        for (CheminDeFer chemin : reseau.getCheminsDeFer()) {
+            if (chemin.getVoies().isEmpty() || !chemin.getExtremites().contains(parcours.position())) {
+                continue;
+            }
+            for (Extremite extremite : chemin.extremitesOpposees(parcours.position())) {
+                List<CheminDeFer> chemins = new ArrayList<>(parcours.chemins());
+                chemins.add(chemin);
+                suivants.add(new Parcours(extremite, chemins, parcours.distanceKm() + chemin.getDistanceKm()));
+            }
+        }
+        return suivants;
+    }
+
+    private static List<Extremite> avancer(List<Extremite> positions, CheminDeFer chemin) {
+        List<Extremite> entrees = positions.stream().filter(chemin.getExtremites()::contains).toList();
+        verifier(!entrees.isEmpty(), "Le chemin de fer " + chemin.getId() + " ne suit pas le précédent");
+        return entrees.stream().flatMap(entree -> chemin.extremitesOpposees(entree).stream()).toList();
+    }
+
     private Optional<CheminDeFer> rechercherChemin(String id) {
         return reseau.getCheminsDeFer().stream().filter(chemin -> chemin.getId().equals(id)).findFirst();
     }
@@ -196,5 +258,8 @@ public class CartographieServiceImpl implements CartographieService {
         if (!condition) {
             throw new CartographieException(message);
         }
+    }
+
+    private record Parcours(Extremite position, List<CheminDeFer> chemins, double distanceKm) {
     }
 }

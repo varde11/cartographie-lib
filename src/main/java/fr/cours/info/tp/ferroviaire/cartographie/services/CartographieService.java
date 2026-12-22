@@ -4,6 +4,7 @@ import fr.cours.info.tp.ferroviaire.cartographie.exceptions.CartographieExceptio
 import fr.cours.info.tp.ferroviaire.cartographie.models.Aiguillage;
 import fr.cours.info.tp.ferroviaire.cartographie.models.CheminDeFer;
 import fr.cours.info.tp.ferroviaire.cartographie.models.Gare;
+import fr.cours.info.tp.ferroviaire.cartographie.models.Itineraire;
 import fr.cours.info.tp.ferroviaire.cartographie.models.Jonction;
 import fr.cours.info.tp.ferroviaire.cartographie.models.Voie;
 import java.util.List;
@@ -143,4 +144,23 @@ public interface CartographieService {
      * @throws CartographieException si un chemin est inconnu ou sans extrémité libre, ou s'il est donné deux fois
      */
     Jonction associerChemins(String idChemin1, String idChemin2);
+
+    /**
+     * Additionne les distances d'une succession de chemins de fer.
+     *
+     * @param chemins les chemins de fer, dans l'ordre de parcours
+     * @return la distance totale en kilomètres, 0 si la liste est vide
+     * @throws CartographieException si les chemins ne se suivent pas
+     */
+    double calculerDistance(List<CheminDeFer> chemins);
+
+    /**
+     * Trouve l'itinéraire le plus court entre deux gares, en n'empruntant que des chemins dotés d'une voie.
+     *
+     * @param depart le nom de la gare de départ
+     * @param arrivee le nom de la gare d'arrivée
+     * @return l'itinéraire, ou vide si les gares ne sont pas reliées
+     * @throws CartographieException si une gare est inconnue ou si les deux gares sont identiques
+     */
+    Optional<Itineraire> rechercherItineraire(String depart, String arrivee);
 }

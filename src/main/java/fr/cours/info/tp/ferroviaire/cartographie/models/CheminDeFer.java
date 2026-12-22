@@ -89,4 +89,14 @@ public class CheminDeFer {
     public boolean touche(CheminDeFer autre) {
         return extremites.stream().anyMatch(autre.extremites::contains);
     }
+
+    /**
+     * Donne les extrémités opposées à celle indiquée.
+     *
+     * @param extremite l'extrémité par laquelle on entre
+     * @return l'autre extrémité, ou une liste vide si elle est libre
+     */
+    public List<Extremite> extremitesOpposees(Extremite extremite) {
+        return extremites.stream().filter(autre -> autre != extremite).toList();
+    }
 }
